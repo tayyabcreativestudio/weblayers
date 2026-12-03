@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F5F7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="APEX Personal OS — Offline-first Fitness, Study, Earning, Recovery & Local AI/Voice.">
+  <title>APEX Personal OS</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg">
+  <link rel="stylesheet" href="./src/styles/theme.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main id="app-main" aria-live="polite"></main>
+    <nav id="app-nav" class="bottom-nav" aria-label="Primary navigation"></nav>
+  </div>
+  <div id="app-session-root"></div>
+  <div id="app-modal-root"></div>
+  <div id="toast-container" class="toast-container" aria-live="assertive"></div>
+  <script src="./src/components/Icons.js"></script>
+  <script src="./src/data/exercises.js"></script>
+  <script src="./src/data/program.js"></script>
+  <script src="./src/data/wellness.js"></script>
+  <script src="./src/data/personalOS.js"></script>
+  <script src="./src/db/storage.js"></script>
+  <script src="./src/engine/tracking.js"></script>
+  <script src="./src/engine/progress.js"></script>
+  <script src="./src/engine/lifeScore.js"></script>
+  <script src="./src/engine/aiVoice.js"></script>
+  <script src="./src/components/ExerciseDemo.js"></script>
+  <script src="./src/components/Charts.js"></script>
+  <script src="./src/screens/HomeScreen.js"></script>
+  <script src="./src/screens/StudyScreen.js"></script>
+  <script src="./src/screens/RunScreen.js"></script>
+  <script src="./src/screens/TrainScreen.js"></script>
+  <script src="./src/screens/SessionScreen.js"></script>
+  <script src="./src/screens/ProgressScreen.js"></script>
+  <script src="./src/screens/LibraryScreen.js"></script>
+  <script src="./src/screens/GrowthScreen.js"></script>
+  <script src="./src/screens/WellnessScreen.js"></script>
+  <script src="./src/screens/AssistantModal.js"></script>
+  <script src="./src/screens/ProfileScreen.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>

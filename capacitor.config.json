@@ -1,0 +1,10 @@
+{
+  "appId": "com.apex.personalos",
+  "appName": "APEX Personal OS",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

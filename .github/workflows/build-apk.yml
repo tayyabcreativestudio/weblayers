@@ -1,0 +1,119 @@
+name: Build APEX Personal OS Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (required for Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor & Native Plugins
+        run: npm install
+
+      - name: Generate Android project & inject MediaPipe Offline LLM + minSdk 26 + Android 14 permissions
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          mkdir -p android/app/src/main/java/com/apex/personalos
+          cp native-android/ApexNativePlugin.java android/app/src/main/java/com/apex/personalos/ApexNativePlugin.java
+          cp native-android/MainActivity.java android/app/src/main/java/com/apex/personalos/MainActivity.java
+          cp native-android/ApexAppBlockerService.java android/app/src/main/java/com/apex/personalos/ApexAppBlockerService.java
+          mkdir -p android/app/src/main/res/xml
+          cp native-android/apex_blocker_service.xml android/app/src/main/res/xml/apex_blocker_service.xml
+          python3 - << 'PY'
+          import re
+
+          # 1. Bump minSdkVersion to 26 (required by Google MediaPipe tasks-genai)
+          vg_path = "android/variables.gradle"
+          vg = open(vg_path, encoding="utf-8").read()
+          vg = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 26", vg)
+          open(vg_path, "w", encoding="utf-8").write(vg)
+
+          # 2. Append MediaPipe Tasks GenAI directly to android/app/build.gradle
+          bg_path = "android/app/build.gradle"
+          bg = open(bg_path, encoding="utf-8").read()
+          if "tasks-genai" not in bg:
+              bg += """
+          repositories {
+              google()
+              mavenCentral()
+          }
+          dependencies {
+              implementation 'com.google.mediapipe:tasks-genai:0.10.27'
+          }
+          android {
+              aaptOptions { noCompress 'task', 'bin' }
+          }
+          """
+              open(bg_path, "w", encoding="utf-8").write(bg)
+
+          # 3. Inject Android 14 safe permissions & SpeechRecognizer queries
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          inject = """    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+              <queries>
+                  <intent>
+                      <action android:name="android.speech.RecognitionService" />
+                  </intent>
+              </queries>
+              <application"""
+          if "RecognitionService" not in s:
+              s = s.replace("<application", inject, 1)
+              open(p, "w", encoding="utf-8").write(s)
+
+          # 4. Register ApexAppBlockerService (AccessibilityService) in AndroidManifest.xml
+          svc = '''        <service
+                  android:name="com.apex.personalos.ApexAppBlockerService"
+                  android:label="APEX App Blocker"
+                  android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+                  android:exported="false">
+                  <intent-filter>
+                      <action android:name="android.accessibilityservice.AccessibilityService" />
+                  </intent-filter>
+                  <meta-data
+                      android:name="android.accessibilityservice"
+                      android:resource="@xml/apex_blocker_service" />
+              </service>
+          </application>'''
+          s = open(p, encoding="utf-8").read()
+          if "ApexAppBlockerService" not in s:
+              s = s.replace("</application>", svc, 1)
+              open(p, "w", encoding="utf-8").write(s)
+          PY
+          npx cap sync android
+
+      - name: Build Debug APK for Moto G84 (v4.2 Gold Final)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APEX-Personal-OS.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: APEX-Personal-OS-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
